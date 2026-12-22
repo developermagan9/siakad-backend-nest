@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
-export const schemas = z.registry<{ id: string }>()
+export const schemas = z.globalRegistry
 
 export const named = <T extends z.ZodType>(id: string, schema: T): T => {
-  schemas.add(schema, { id })
+  schemas.add(schema, { ...schemas.get(schema), id })
   return schema
 }
 

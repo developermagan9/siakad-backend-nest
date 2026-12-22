@@ -7,11 +7,10 @@ import { configureApp } from '../../src/app'
 import { AppModule } from '../../src/app.module'
 import { AuthService } from '../../src/auth/auth.service'
 import { Mailer, type MailMessage } from '../../src/auth/mailer'
-import { hashPassword } from '../../src/auth/password'
 import { MemoryCounter, RATE_LIMITER } from '../../src/auth/rate-limit'
 import { CLOCK, type Clock } from '../../src/common/clock'
-import { newId } from '../../src/common/ids'
 import { loadConfig } from '../../src/config/config'
+import { UsersService } from '../../src/users/users.service'
 
 export const SUPER_USER = 'superadmin'
 export const SUPER_PASS = 'Siakad2026x'
@@ -245,17 +244,23 @@ export class TestEnv {
   }
 
   async seedSuperAdmin() {
-    const id = newId()
-    await this.exec(
-      `INSERT INTO app_user (id, username, email, full_name, password_hash, must_change_password)
-       VALUES (UUID_TO_BIN(?), ?, 'superadmin@siakad.test', 'Super Admin', ?, 0)`,
-      [id, SUPER_USER, await hashPassword(SUPER_PASS)],
-    )
-    await this.exec(
-      `INSERT INTO user_role (user_id, role_id) SELECT UUID_TO_BIN(?), id FROM role WHERE code = 'SUPER_ADMIN'`,
-      [id],
-    )
-    return id
+    await this.app
+      .get(UsersService)
+      .createSuperAdmin(SUPER_USER, 'Super Admin', 'superadmin@siakad.test', SUPER_PASS, false)
+    await this.exec('UPDATE app_user SET must_change_password = 0 WHERE username = ?', [SUPER_USER])
+  }
+
+  async loginFresh(username: string, tempPass: string, newPass: string) {
+    const c = this.client()
+    const user = await c.mustLogin(username, tempPass)
+    if (user.mustChangePassword !== true)
+      throw new Error(`new users must change their password: ${JSON.stringify(user)}`)
+    const r = await c.do('POST', '/api/v1/me/password', {
+      currentPassword: tempPass,
+      newPassword: newPass,
+    })
+    if (r.status !== 204) throw new Error(`change password: ${r.status} ${r.text}`)
+    return c
   }
 }
 
@@ -264,4 +269,34 @@ export function resetToken(text: string): string {
   const idx = text.indexOf(marker)
   if (idx < 0) throw new Error(`no reset link in email: ${text}`)
   return decodeURIComponent(text.slice(idx + marker.length).split(/\s/)[0]!)
+}
+
+export async function createUser(
+  c: Client,
+  username: string,
+  fullName: string,
+  email: string,
+  password: string,
+  roleIds: string[] = [],
+) {
+  const body: Record<string, unknown> = { username, fullName, password, roleIds }
+  if (email) body.email = email
+  const r = await c.do('POST', '/api/v1/users', body)
+  if (r.status !== 201) throw new Error(`create user ${username}: ${r.status} ${r.text}`)
+  return r.body
+}
+
+export async function createRole(c: Client, code: string, name: string, permissions: string[]) {
+  const r = await c.do('POST', '/api/v1/roles', { code, name, permissions })
+  if (r.status !== 201) throw new Error(`create role ${code}: ${r.status} ${r.text}`)
+  return r.body
+}
+
+export async function userId(c: Client, username: string): Promise<string> {
+  const r = await c.do('GET', `/api/v1/users?q=${encodeURIComponent(username)}`)
+  const u = (r.body.items as { id: string; username: string }[]).find(
+    (x) => x.username === username,
+  )
+  if (!u) throw new Error(`user ${username} not found: ${r.text}`)
+  return u.id
 }

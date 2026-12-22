@@ -1,5 +1,25 @@
 import { z } from 'zod'
+import { isId } from './ids'
 import { fieldInvalid, validationError, type FieldError } from './problem'
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export const patterns = {
+  username: [
+    /^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/,
+    '3–100 karakter: huruf, angka, titik, garis bawah, atau tanda hubung; diawali huruf/angka.',
+  ],
+  roleCode: [
+    /^[A-Z][A-Z0-9_]{1,49}$/,
+    'Huruf kapital, angka, dan garis bawah; diawali huruf (contoh: ADMIN_PRODI).',
+  ],
+  unitCode: [
+    /^[A-Z0-9][A-Z0-9_-]{0,19}$/,
+    'Huruf kapital, angka, garis bawah, atau tanda hubung; maksimal 20 karakter (contoh: FST).',
+  ],
+  digits: [/^[0-9]+$/, 'Hanya boleh angka.'],
+  nim: [/^[A-Za-z0-9]{3,20}$/, '3–20 karakter huruf atau angka.'],
+} as const satisfies Record<string, readonly [RegExp, string]>
 
 const filled = { message: 'Wajib diisi.', abort: true }
 const nonEmpty = (s: string) => s.length > 0
@@ -13,6 +33,23 @@ export const v = {
   optStr: (max: number) =>
     z.string({ error: 'Tipe data tidak sesuai.' }).max(max, `Maksimal ${max} karakter.`).nullish(),
   pattern: (re: RegExp, message: string) => text().regex(re, message),
+  named: (p: keyof typeof patterns) => text().regex(patterns[p][0], patterns[p][1]),
+  email: (max: number) =>
+    z
+      .string({ error: 'Tipe data tidak sesuai.' })
+      .refine((s) => s === '' || EMAIL.test(s), 'Format email tidak valid.')
+      .max(max, `Maksimal ${max} karakter.`)
+      .meta({ format: 'email' })
+      .nullish(),
+  list: <T extends z.ZodType>(item: T, max: number) =>
+    z.array(item, { error: required }).max(max, `Maksimal ${max} item.`),
+  idItem: () =>
+    z.string({ error: 'Tipe data tidak sesuai.' }).refine((s) => isId(s), 'ID tidak valid.'),
+  item: (max: number) =>
+    z
+      .string({ error: 'Tipe data tidak sesuai.' })
+      .refine(nonEmpty, filled)
+      .refine((s) => s.length <= max, `Maksimal ${max} karakter.`),
   int: (min: number, max: number) =>
     z
       .number({ error: required })
@@ -46,14 +83,20 @@ export function parseWith<T extends z.ZodType>(schema: T, input: unknown): z.out
   for (const issue of result.error.issues) {
     if (issue.code === 'unrecognized_keys') {
       for (const key of issue.keys) {
-        fields.push({ field: [...issue.path, key].join('.'), message: 'Field tidak dikenal.' })
+        fields.push({ field: fieldPath([...issue.path, key]), message: 'Field tidak dikenal.' })
       }
       continue
     }
-    fields.push({ field: issue.path.join('.'), message: issue.message })
+    fields.push({ field: fieldPath(issue.path), message: issue.message })
   }
   if (fields.length === 1 && fields[0]!.field === '') {
     throw fieldInvalid('', 'Tipe data tidak sesuai.')
   }
   throw validationError(fields)
 }
+
+const fieldPath = (path: PropertyKey[]) =>
+  path.reduce<string>(
+    (out, k) => (typeof k === 'number' ? `${out}[${k}]` : out ? `${out}.${String(k)}` : String(k)),
+    '',
+  )

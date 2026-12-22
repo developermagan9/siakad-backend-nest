@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { hashPassword } from '../../src/auth/password'
-import { newId } from '../../src/common/ids'
-import { enabled, resetToken, SUPER_PASS, SUPER_USER, TestEnv } from './harness'
+import { createUser, enabled, resetToken, SUPER_PASS, SUPER_USER, TestEnv, userId } from './harness'
 
 const MIN = 60_000
 
@@ -29,8 +27,10 @@ describe.runIf(enabled)('auth', () => {
     expect(c.refreshCookie()).not.toBe('')
 
     expect((await c.do('GET', '/api/v1/me')).status).toBe(200)
-    const blocked = await c.do('GET', '/api/v1/me/sessions')
-    expect([blocked.status, blocked.code]).toEqual([403, 'PASSWORD_CHANGE_REQUIRED'])
+    for (const path of ['/api/v1/users', '/api/v1/me/sessions']) {
+      const blocked = await c.do('GET', path)
+      expect([blocked.status, blocked.code]).toEqual([403, 'PASSWORD_CHANGE_REQUIRED'])
+    }
 
     let r = await c.do('POST', '/api/v1/me/password', {
       currentPassword: 'nope-123x',
@@ -63,11 +63,13 @@ describe.runIf(enabled)('auth', () => {
     ).toBe(1)
   })
 
-  it('akun terkunci setelah 5 kali gagal dan terbuka setelah 15 menit', async () => {
-    await e.exec(
-      `INSERT INTO app_user (id, username, email, full_name, password_hash) VALUES (UUID_TO_BIN(?), 'budi', 'budi@siakad.test', 'Budi', ?)`,
-      [newId(), await hashPassword('Rahasia123')],
-    )
+  it('akun terkunci setelah 5 kali gagal, terbuka setelah 15 menit atau oleh admin', async () => {
+    await e.seedSuperAdmin()
+    const admin = e.client()
+    await admin.mustLogin(SUPER_USER, SUPER_PASS)
+    await createUser(admin, 'budi', 'Budi Santoso', 'budi@siakad.test', 'Rahasia123')
+    await e.exec("UPDATE app_user SET must_change_password = 0 WHERE username = 'budi'")
+
     const c = e.client()
     for (let i = 1; i <= 4; i++)
       expect((await c.login('budi', 'salah-123x')).code).toBe('AUTH_INVALID_CREDENTIALS')
@@ -75,7 +77,16 @@ describe.runIf(enabled)('auth', () => {
     expect([r.status, r.code]).toEqual([403, 'AUTH_ACCOUNT_LOCKED'])
     expect(r.body.detail).toContain('15 menit')
     expect((await c.login('budi', 'Rahasia123')).code).toBe('AUTH_ACCOUNT_LOCKED')
+    expect((await admin.do('GET', '/api/v1/users?status=LOCKED')).body.items).toHaveLength(1)
+
     e.clock.advance(16 * MIN)
+    await c.mustLogin('budi', 'Rahasia123')
+
+    for (let i = 1; i <= 5; i++) await c.login('budi', 'salah-123x')
+    expect((await c.login('budi', 'Rahasia123')).code).toBe('AUTH_ACCOUNT_LOCKED')
+    const u = await admin.do('POST', `/api/v1/users/${await userId(admin, 'budi')}/unlock`)
+    expect(u.status).toBe(200)
+    expect(u.body.locked).toBe(false)
     await c.mustLogin('budi', 'Rahasia123')
   })
 
@@ -241,6 +252,10 @@ describe.runIf(enabled)('auth', () => {
     r = await c.do('POST', '/api/v1/auth/login', { username: '', password: '' })
     expect(r.fieldErr('username')).toBe('Wajib diisi.')
     expect(r.fieldErr('password')).toBe('Wajib diisi.')
+    await c.mustLogin(SUPER_USER, SUPER_PASS)
+    expect((await c.do('GET', '/api/v1/users?sort=password,asc')).code).toBe('VALIDATION_ERROR')
+    const big = await c.do('GET', '/api/v1/users?size=1000')
+    expect([big.status, big.body.size]).toEqual([200, 100])
     expect((await c.do('GET', '/api/v1/nope')).code).toBe('NOT_FOUND')
   })
 })

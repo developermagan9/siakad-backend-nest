@@ -60,7 +60,7 @@ function clean(node: any): any {
 function schemaOf(schema: z.ZodType, io: 'input' | 'output'): Json {
   const id = schemas.get(schema)?.id
   if (id) return { $ref: REF + id }
-  return clean(z.toJSONSchema(schema, { target: 'openapi-3.0', metadata: schemas, io }))
+  return clean(z.toJSONSchema(schema, { target: 'openapi-3.0', io }))
 }
 
 function errorStatuses(path: string, op: RouteOp) {

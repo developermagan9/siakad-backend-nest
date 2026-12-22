@@ -6,6 +6,8 @@ import { RouteCatalog } from './common/route-catalog'
 import { AuthModule } from './auth/auth.module'
 import { CONFIG, type AppConfig } from './config/config'
 import { DatabaseModule } from './database/database.module'
+import { RolesModule } from './roles/roles.module'
+import { UsersModule } from './users/users.module'
 import { HealthController } from './health/health.controller'
 import { OpenApiController } from './openapi/openapi.controller'
 
@@ -15,7 +17,7 @@ export class AppModule {
     return {
       module: AppModule,
       global: true,
-      imports: [DiscoveryModule, DatabaseModule, AuthModule],
+      imports: [DiscoveryModule, DatabaseModule, AuthModule, UsersModule, RolesModule],
       controllers: [HealthController, OpenApiController],
       providers: [
         { provide: CONFIG, useValue: cfg },
