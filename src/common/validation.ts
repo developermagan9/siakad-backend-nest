@@ -94,6 +94,13 @@ export const v = {
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD.')
       .refine(isRealDate, 'Format tanggal harus YYYY-MM-DD.')
       .meta({ format: 'date' }),
+  optInt: (min: number, max: number) =>
+    z
+      .number({ error: 'Tipe data tidak sesuai.' })
+      .int('Tipe data tidak sesuai.')
+      .min(min, `Minimal ${min}.`)
+      .max(max, `Maksimal ${max}.`)
+      .nullish(),
   version: () => z.number({ error: required }).int('Tipe data tidak sesuai.'),
 }
 

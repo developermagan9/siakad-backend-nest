@@ -48,12 +48,15 @@ describe('kontrak OpenAPI sama dengan backend Go', () => {
     expect(doc.openapi).toBe(go.openapi)
   })
 
-  it('semua operasi Go sudah diport', () => {
+  it('semua operasi dan skema Go sudah diport', () => {
     const ours = new Set(operations(doc).map((o) => o.key))
-    const missing = operations(go)
-      .filter((o) => !ours.has(o.key))
-      .map((o) => o.key)
-    if (missing.length) console.info(`belum diport: ${missing.length} operasi`)
-    expect(missing.length).toBeLessThanOrEqual(operations(go).length)
+    expect(
+      operations(go)
+        .filter((o) => !ours.has(o.key))
+        .map((o) => o.key),
+    ).toEqual([])
+    expect(Object.keys(doc.components.schemas).sort()).toEqual(
+      Object.keys(go.components.schemas).sort(),
+    )
   })
 })
