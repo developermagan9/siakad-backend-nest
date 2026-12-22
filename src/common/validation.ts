@@ -43,6 +43,32 @@ export const v = {
       .nullish(),
   list: <T extends z.ZodType>(item: T, max: number) =>
     z.array(item, { error: required }).max(max, `Maksimal ${max} item.`),
+  id: () =>
+    text()
+      .refine((s) => isId(s), 'ID tidak valid.')
+      .meta({ format: 'uuid' }),
+  optId: () =>
+    z
+      .string({ error: 'Tipe data tidak sesuai.' })
+      .refine((s) => s === '' || isId(s), 'ID tidak valid.')
+      .meta({ format: 'uuid' })
+      .nullish(),
+  optNamed: (p: keyof typeof patterns, max: number) =>
+    z
+      .string({ error: 'Tipe data tidak sesuai.' })
+      .refine((s) => s === '' || patterns[p][0].test(s), patterns[p][1])
+      .max(max, `Maksimal ${max} karakter.`)
+      .meta({ pattern: patterns[p][0].source })
+      .nullish(),
+  optDate: () =>
+    z
+      .string({ error: 'Tipe data tidak sesuai.' })
+      .refine(
+        (s) => s === '' || (/^\d{4}-\d{2}-\d{2}$/.test(s) && isRealDate(s)),
+        'Format tanggal harus YYYY-MM-DD.',
+      )
+      .meta({ format: 'date' })
+      .nullish(),
   idItem: () =>
     z.string({ error: 'Tipe data tidak sesuai.' }).refine((s) => isId(s), 'ID tidak valid.'),
   item: (max: number) =>
