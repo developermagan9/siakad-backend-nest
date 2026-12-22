@@ -21,10 +21,12 @@ export class Database implements OnModuleDestroy {
       connectionLimit: cfg.db.poolSize,
       allowPublicKeyRetrieval: cfg.db.allowPublicKeyRetrieval,
       timezone: 'Z',
-      dateStrings: ['DATE'],
+      dateStrings: true,
+      charset: 'UTF8MB4_0900_AI_CI',
       decimalNumbers: true,
       flags: ['-FOUND_ROWS'],
     })
+    pool.on('connection', (conn) => conn.query("SET time_zone = '+00:00'"))
     this.db = new Kysely({ dialect: new MysqlDialect({ pool }) })
   }
 

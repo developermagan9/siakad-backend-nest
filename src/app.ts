@@ -14,11 +14,7 @@ import {
 } from './common/middleware'
 import type { AppConfig } from './config/config'
 
-export async function createApp(cfg: AppConfig, options: { logger?: false } = {}) {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(cfg), {
-    bodyParser: false,
-    ...options,
-  })
+export function configureApp(app: NestExpressApplication, cfg: AppConfig) {
   app.set('trust proxy', false)
   app.set('x-powered-by', false)
   app.enableShutdownHooks()
@@ -37,6 +33,15 @@ export async function createApp(cfg: AppConfig, options: { logger?: false } = {}
     bodyErrors,
     clientContext(new ClientIpResolver(cfg.trustedProxies)),
   )
+  return app
+}
+
+export async function createApp(cfg: AppConfig, options: { logger?: false } = {}) {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(cfg), {
+    bodyParser: false,
+    ...options,
+  })
+  configureApp(app, cfg)
   await app.init()
   return app
 }

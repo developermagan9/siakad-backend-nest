@@ -4,7 +4,7 @@ import type { z } from 'zod'
 import { AppError, badRequest } from './problem'
 import { parseWith } from './validation'
 
-export const Body = createParamDecorator((schema: z.ZodType, ctx: ExecutionContext) => {
+const BodyParam = createParamDecorator((data: { zodSchema: z.ZodType }, ctx: ExecutionContext) => {
   const req = ctx.switchToHttp().getRequest<Request>()
   const type = req.headers['content-type']
   if (type && !type.toLowerCase().startsWith('application/json')) {
@@ -16,5 +16,7 @@ export const Body = createParamDecorator((schema: z.ZodType, ctx: ExecutionConte
     )
   }
   if (req.body === undefined) throw badRequest('INVALID_JSON', 'Body permintaan kosong.')
-  return parseWith(schema, req.body)
+  return parseWith(data.zodSchema, req.body)
 })
+
+export const JsonBody = (schema: z.ZodType) => BodyParam({ zodSchema: schema })

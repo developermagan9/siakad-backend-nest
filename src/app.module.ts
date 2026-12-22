@@ -3,6 +3,7 @@ import { APP_FILTER, DiscoveryModule } from '@nestjs/core'
 import { CLOCK, systemClock } from './common/clock'
 import { ProblemFilter } from './common/http'
 import { RouteCatalog } from './common/route-catalog'
+import { AuthModule } from './auth/auth.module'
 import { CONFIG, type AppConfig } from './config/config'
 import { DatabaseModule } from './database/database.module'
 import { HealthController } from './health/health.controller'
@@ -14,7 +15,7 @@ export class AppModule {
     return {
       module: AppModule,
       global: true,
-      imports: [DiscoveryModule, DatabaseModule],
+      imports: [DiscoveryModule, DatabaseModule, AuthModule],
       controllers: [HealthController, OpenApiController],
       providers: [
         { provide: CONFIG, useValue: cfg },
