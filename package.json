@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run --project unit",
-    "test:integration": "vitest run --project integration"
+    "test:integration": "vitest run --project integration",
+    "admin": "node dist/admin.js"
   },
   "packageManager": "pnpm@11.22.0",
   "dependencies": {

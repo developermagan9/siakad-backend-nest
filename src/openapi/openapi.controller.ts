@@ -28,6 +28,17 @@ const SWAGGER_UI = `<!doctype html>
 </body>
 </html>`
 
+const sortKeys = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(sortKeys)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((k) => [k, sortKeys((v as Record<string, unknown>)[k])]),
+        )
+      : v
+
 @Controller()
 export class OpenApiController {
   private doc?: string
@@ -40,7 +51,11 @@ export class OpenApiController {
   @Get('v3/api-docs')
   @Header('Content-Type', 'application/json; charset=utf-8')
   apiDocs() {
-    this.doc ??= JSON.stringify(buildOpenApi(this.catalog.routes, this.cfg.info.version), null, 2)
+    this.doc ??= JSON.stringify(
+      sortKeys(buildOpenApi(this.catalog.routes, this.cfg.info.version)),
+      null,
+      2,
+    )
     return this.doc
   }
 
