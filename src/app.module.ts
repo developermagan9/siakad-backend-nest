@@ -6,6 +6,7 @@ import { RouteCatalog } from './common/route-catalog'
 import { AcademicTermsModule } from './academic-terms/academic-terms.module'
 import { AcademicModule } from './academic/academic.module'
 import { AuthModule } from './auth/auth.module'
+import { CoursesModule } from './courses/courses.module'
 import { CONFIG, type AppConfig } from './config/config'
 import { DatabaseModule } from './database/database.module'
 import { RolesModule } from './roles/roles.module'
@@ -29,6 +30,7 @@ export class AppModule {
         AcademicModule,
         RoomsModule,
         AcademicTermsModule,
+        CoursesModule,
       ],
       controllers: [HealthController, OpenApiController],
       providers: [

@@ -27,6 +27,7 @@ const TAGS = [
   { name: 'Academic', description: 'Fakultas, program studi, dosen, dan mahasiswa' },
   { name: 'Rooms', description: 'Ruang kuliah' },
   { name: 'AcademicTerms', description: 'Periode akademik (tahun akademik dan semester)' },
+  { name: 'Courses', description: 'Mata kuliah dan prasyarat' },
 ]
 
 const DESCRIPTION = `Backend API SIAKAD Universitas Sanata Dharma (NestJS modular monolith).
