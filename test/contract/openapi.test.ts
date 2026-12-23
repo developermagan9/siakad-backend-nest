@@ -26,37 +26,37 @@ const operations = (spec: Json) =>
     })),
   )
 
-describe('kontrak OpenAPI sama dengan backend Go', () => {
-  it('setiap operasi identik', () => {
-    const goOps = new Map(operations(go).map((o) => [o.key, o.op]))
-    for (const { key, op } of operations(doc)) {
-      expect(goOps.has(key), `${key} tidak ada di Go`).toBe(true)
-      expect(op, key).toEqual(goOps.get(key))
+const NEST_ONLY_TAGS = ['Courses']
+
+describe('kontrak OpenAPI: semua yang ada di backend Go tetap identik', () => {
+  it('setiap operasi Go ada dan identik', () => {
+    const ours = new Map(operations(doc).map((o) => [o.key, o.op]))
+    for (const { key, op } of operations(go)) {
+      expect(ours.has(key), `${key} hilang dari Nest`).toBe(true)
+      expect(ours.get(key), key).toEqual(op)
     }
   })
 
-  it('setiap skema identik', () => {
-    for (const [name, schema] of Object.entries(doc.components.schemas as Json)) {
-      expect(schema, name).toEqual((go.components.schemas as Json)[name])
+  it('setiap skema Go ada dan identik', () => {
+    for (const [name, schema] of Object.entries(go.components.schemas as Json)) {
+      expect((doc.components.schemas as Json)[name], name).toEqual(schema)
+    }
+  })
+
+  it('operasi khusus Nest hanya memakai tag baru', () => {
+    const goOps = new Set(operations(go).map((o) => o.key))
+    for (const { key, op } of operations(doc)) {
+      if (!goOps.has(key)) expect(NEST_ONLY_TAGS, key).toEqual(expect.arrayContaining(op.tags))
     }
   })
 
   it('komponen bersama identik', () => {
     expect(doc.components.responses).toEqual(go.components.responses)
     expect(doc.components.securitySchemes).toEqual(go.components.securitySchemes)
-    expect(doc.tags).toEqual(go.tags)
-    expect(doc.openapi).toBe(go.openapi)
-  })
-
-  it('semua operasi dan skema Go sudah diport', () => {
-    const ours = new Set(operations(doc).map((o) => o.key))
-    expect(
-      operations(go)
-        .filter((o) => !ours.has(o.key))
-        .map((o) => o.key),
-    ).toEqual([])
-    expect(Object.keys(doc.components.schemas).sort()).toEqual(
-      Object.keys(go.components.schemas).sort(),
+    expect(doc.tags.slice(0, go.tags.length)).toEqual(go.tags)
+    expect(doc.tags.slice(go.tags.length).map((t: { name: string }) => t.name)).toEqual(
+      NEST_ONLY_TAGS,
     )
+    expect(doc.openapi).toBe(go.openapi)
   })
 })

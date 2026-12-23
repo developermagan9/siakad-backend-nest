@@ -18,6 +18,8 @@ export const P = {
   roomWrite: 'room:write',
   academicTermRead: 'academic_term:read',
   academicTermWrite: 'academic_term:write',
+  courseRead: 'course:read',
+  courseWrite: 'course:write',
 } as const
 
 export const ALL_PERMISSIONS: string[] = Object.values(P)

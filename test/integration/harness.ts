@@ -39,6 +39,8 @@ class FakeMailer {
 const RESET = [
   'SET FOREIGN_KEY_CHECKS = 0',
   'TRUNCATE TABLE audit_log',
+  'TRUNCATE TABLE course_prerequisite',
+  'TRUNCATE TABLE course',
   'TRUNCATE TABLE refresh_token',
   'TRUNCATE TABLE user_session',
   'TRUNCATE TABLE password_reset_token',
