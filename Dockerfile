@@ -14,6 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends tzdata \
   && useradd --system --uid 10001 siakad
 WORKDIR /app
 ENV NODE_ENV=production
+ENV UV_THREADPOOL_SIZE=2
 COPY --from=build /workspace/node_modules node_modules
 COPY --from=build /workspace/dist dist
 COPY package.json ./
