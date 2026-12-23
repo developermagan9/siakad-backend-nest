@@ -23,7 +23,7 @@ export function configureApp(app: NestExpressApplication, cfg: AppConfig) {
     origin: cfg.corsOrigins,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Accept', 'Authorization', 'Content-Type', 'Idempotency-Key', 'X-Request-Id'],
-    exposedHeaders: ['ETag', 'X-Request-Id'],
+    exposedHeaders: ['ETag', 'Location', 'X-Request-Id'],
     credentials: true,
     maxAge: 600,
   })
